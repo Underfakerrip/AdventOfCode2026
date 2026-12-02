@@ -13,7 +13,7 @@ namespace Test
             int result = System.IO.File.ReadAllLines(path)
                 .Select(x => Convert.ToInt32(x))
                 .GroupBy(x => x)
-                .OrderBy(x => x.Count()) // OderBy() for second task
+                .OrderByDescending(x => x.Count()) // OderBy() for second task
                 .Take(3)
                 .Aggregate(1, (a, b) => a * b.Key);
 
