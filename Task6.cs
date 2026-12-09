@@ -131,7 +131,7 @@ namespace Test
             // Flip the first coordinate system and rotate it as well
             // The axis in the middle is needed as the axis of reflection
             int numberOfElemts = lightsWithCoordinates.Count();
-            int axisColumn = (int)(Math.Sqrt(numberOfElemts) / 2); // as the coordinate system is a square, the number of axis should be the sqare root of the number of elements
+            int axisColumn = (int)(Math.Sqrt(numberOfElemts) / 2); // As the coordinate system is a square, the number of columns should be the sqare root of the number of elements
             allPossibleSystems[4] = lightsWithCoordinates // Flipping based on original one
                 .ToDictionary(x => x.Key, 
                     x => new Tuple<int, int>(x.Value.Item1 > axisColumn ? axisColumn - Math.Abs(axisColumn - x.Value.Item1) : axisColumn + Math.Abs(axisColumn - x.Value.Item1), 
