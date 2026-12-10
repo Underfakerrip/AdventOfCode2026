@@ -61,17 +61,74 @@ namespace Test
             
             Dictionary<int, List<int>> dictionaryConnections =  GetDictionaryConnections();
 
-            /** Get all lights and their coordinates if we use (0,0) as the origin **/
+            Dictionary<int, Tuple<int, int>> lightsWithCoordinates = GetLightsWithCoordinates(); // Add coordinates based on (0,0) as origin to each light
+
+            /** using the coordinate system: Create all possible coordinate systems (rotations and flipped + all rotations) **/
+
+            Dictionary<int, Tuple<int, int>>[] allPossibleSystems = new Dictionary<int, Tuple<int, int>>[8]; // Four options for rotations and another four after being flipped
+
+            // Rotations (note: all coordinate rotations for (x,y) can be represented as: (y,-x), (x,-y) and (-y,-x))
+            allPossibleSystems[0] = lightsWithCoordinates; // The first one from above
+            allPossibleSystems[1] = lightsWithCoordinates.ToDictionary(x => x.Key, x => new Tuple<int, int>(x.Value.Item2, x.Value.Item1 * -1)); // Rotate by 90° clockwise
+            allPossibleSystems[2] = lightsWithCoordinates.ToDictionary(x => x.Key, x => new Tuple<int, int>(x.Value.Item1, x.Value.Item2 * -1)); // Rotate by 180° clockwise
+            allPossibleSystems[3] = lightsWithCoordinates.ToDictionary(x => x.Key, x => new Tuple<int, int>(x.Value.Item2 * -1, x.Value.Item1 * -1)); // Rotate by 270° clockwise
+
+            // Flip the first coordinate system and rotate it as well
+            // The axis in the middle is needed as the axis of reflection
+            int numberOfElemts = lightsWithCoordinates.Count();
+            int axisColumn = (int)(Math.Sqrt(numberOfElemts) / 2); // As the coordinate system is a square, the number of columns should be the sqare root of the number of elements
+            allPossibleSystems[4] = lightsWithCoordinates // Flipping based on original one
+                .ToDictionary(x => x.Key, 
+                    x => new Tuple<int, int>(x.Value.Item1 > axisColumn ? axisColumn - Math.Abs(axisColumn - x.Value.Item1) : axisColumn + Math.Abs(axisColumn - x.Value.Item1), 
+                    x.Value.Item2));
+            allPossibleSystems[5] = allPossibleSystems[4].ToDictionary(x => x.Key, x => new Tuple<int, int>(x.Value.Item2, x.Value.Item1 * -1)); // Rotate flipped one by 90° clockwise
+            allPossibleSystems[6] = allPossibleSystems[4].ToDictionary(x => x.Key, x => new Tuple<int, int>(x.Value.Item1, x.Value.Item2 * -1)); // Rotate flipped one by 180° clockwise
+            allPossibleSystems[7] = allPossibleSystems[4].ToDictionary(x => x.Key, x => new Tuple<int, int>(x.Value.Item2 * -1, x.Value.Item1 * -1)); // Rotate flipped one by 270° clockwise
+
+            /** For each coordinate system: Check if the coordinates align with the required reference values (all should have the same distances) **/ 
           
+            foreach (var coordinateSystem in allPossibleSystems)
+            {
+                // 1, 2 and 3 are for the lights
+                Tuple<int, int> number1Coordinates = coordinateSystem[1];
+                Tuple<int, int> number2Coordinates = coordinateSystem[2];
+                Tuple<int, int> number3Coordinates = coordinateSystem[3];
+
+                // Calculate the differences from each coordinate value x and y to the reference coordinate from the description
+                int currentDifferenceFirstX = Math.Abs(number1Coordinates.Item1 - firstCoordinate.Item1);
+                int currentDifferenceFirstY = Math.Abs(number1Coordinates.Item2 - firstCoordinate.Item2);
+
+                int currentDifferenceSecondX = Math.Abs(number2Coordinates.Item1 - secondCoordinate.Item1);
+                int currentDifferenceSecondY = Math.Abs(number2Coordinates.Item2 - secondCoordinate.Item2);
+
+                int currentDifferenceThirdX = Math.Abs(number3Coordinates.Item1 - thirdCoordinate.Item1);
+                int currentDifferenceThirdY = Math.Abs(number3Coordinates.Item2 - thirdCoordinate.Item2);
+
+                if (currentDifferenceFirstX == currentDifferenceSecondX && currentDifferenceSecondX == currentDifferenceThirdX && 
+                    currentDifferenceFirstY == currentDifferenceSecondY && currentDifferenceSecondY == currentDifferenceThirdY)
+                {
+                    // Add or subtract the distance to the 2026 coordinate
+                    int x = firstCoordinate.Item1 > number1Coordinates.Item1 ? coordinateSystem[2026].Item1 + currentDifferenceFirstX : coordinateSystem[2026].Item1 - currentDifferenceFirstX;
+                    int y = firstCoordinate.Item2 > number1Coordinates.Item2 ? coordinateSystem[2026].Item2 + currentDifferenceFirstY : coordinateSystem[2026].Item2 - currentDifferenceFirstY;
+                    System.Console.WriteLine($"{x},{y}");
+                    break;
+                }
+            }
+
+        }
+
+        /** Get all lights and their coordinates if we use (0,0) as the origin **/
+        private static Dictionary<int, Tuple<int, int>> GetLightsWithCoordinates(Dictionary<int, List<int>> dictionaryConnections)
+        {
             // Find all lights on border
             Dictionary<int, List<int>> borderConnections = dictionaryConnections
                 .Where(x => x.Value.Count() <= 3) // All non-border lights have four connections
                 .ToDictionary();
 
             int currentLight = borderConnections.First(x => x.Value.Count() == 2).Key; // All corner lights have two connections. Take the first corner found
-
-            Dictionary<int, Tuple<int, int>> lightsWithCoordinates = new(); // Add coordinates based on (0,0) as origin to each light
-
+            
+            Dictionary<int, Tuple<int, int>> lightsWithCoordinates = new();
+            
             // First get 'bottom' lights to have a base for iterating (bottom could be any side of the square) 
             List<int> lightsOnBottomLine = new(){ currentLight };
             int neighbour = dictionaryConnections[currentLight][0]; // Pick one neighbour of the possible two (this only decides the direction of the 'bottom' line)
@@ -117,60 +174,7 @@ namespace Test
                 currentCoordinates = new Tuple<int, int> (currentCoordinates.Item1, currentCoordinates.Item2 +1);
                 lightsWithCoordinates.Add(currentLight, new Tuple<int, int>(currentCoordinates.Item1, currentCoordinates.Item2));
             }
-
-            /** using the coordinate system: Create all possible coordinate systems (rotations and flipped + all rotations) **/
-
-            Dictionary<int, Tuple<int, int>>[] allPossibleSystems = new Dictionary<int, Tuple<int, int>>[8]; // Four options for rotations and another four after being flipped
-
-            // Rotations (note: all coordinate rotations for (x,y) can be represented as: (y,-x), (x,-y) and (-y,-x))
-            allPossibleSystems[0] = lightsWithCoordinates; // The first one from above
-            allPossibleSystems[1] = lightsWithCoordinates.ToDictionary(x => x.Key, x => new Tuple<int, int>(x.Value.Item2, x.Value.Item1 * -1)); // Rotate by 90° clockwise
-            allPossibleSystems[2] = lightsWithCoordinates.ToDictionary(x => x.Key, x => new Tuple<int, int>(x.Value.Item1, x.Value.Item2 * -1)); // Rotate by 180° clockwise
-            allPossibleSystems[3] = lightsWithCoordinates.ToDictionary(x => x.Key, x => new Tuple<int, int>(x.Value.Item2 * -1, x.Value.Item1 * -1)); // Rotate by 270° clockwise
-
-            // Flip the first coordinate system and rotate it as well
-            // The axis in the middle is needed as the axis of reflection
-            int numberOfElemts = lightsWithCoordinates.Count();
-            int axisColumn = (int)(Math.Sqrt(numberOfElemts) / 2); // As the coordinate system is a square, the number of columns should be the sqare root of the number of elements
-            allPossibleSystems[4] = lightsWithCoordinates // Flipping based on original one
-                .ToDictionary(x => x.Key, 
-                    x => new Tuple<int, int>(x.Value.Item1 > axisColumn ? axisColumn - Math.Abs(axisColumn - x.Value.Item1) : axisColumn + Math.Abs(axisColumn - x.Value.Item1), 
-                    x.Value.Item2));
-            allPossibleSystems[5] = allPossibleSystems[4].ToDictionary(x => x.Key, x => new Tuple<int, int>(x.Value.Item2, x.Value.Item1 * -1)); // Rotate flipped one by 90° clockwise
-            allPossibleSystems[6] = allPossibleSystems[4].ToDictionary(x => x.Key, x => new Tuple<int, int>(x.Value.Item1, x.Value.Item2 * -1)); // Rotate flipped one by 180° clockwise
-            allPossibleSystems[7] = allPossibleSystems[4].ToDictionary(x => x.Key, x => new Tuple<int, int>(x.Value.Item2 * -1, x.Value.Item1 * -1)); // Rotate flipped one by 270° clockwise
-
-          
-            /** For each coordinate system: Check if the coordinates align with the required reference values (all should have the same distances) **/ 
-          
-            foreach (var coordinateSystem in allPossibleSystems)
-            {
-                // 1, 2 and 3 are for the lights
-                Tuple<int, int> number1Coordinates = coordinateSystem[1];
-                Tuple<int, int> number2Coordinates = coordinateSystem[2];
-                Tuple<int, int> number3Coordinates = coordinateSystem[3];
-
-                // Calculate the differences from each coordinate value x and y to the reference coordinate from the description
-                int currentDifferenceFirstX = Math.Abs(number1Coordinates.Item1 - firstCoordinate.Item1);
-                int currentDifferenceFirstY = Math.Abs(number1Coordinates.Item2 - firstCoordinate.Item2);
-
-                int currentDifferenceSecondX = Math.Abs(number2Coordinates.Item1 - secondCoordinate.Item1);
-                int currentDifferenceSecondY = Math.Abs(number2Coordinates.Item2 - secondCoordinate.Item2);
-
-                int currentDifferenceThirdX = Math.Abs(number3Coordinates.Item1 - thirdCoordinate.Item1);
-                int currentDifferenceThirdY = Math.Abs(number3Coordinates.Item2 - thirdCoordinate.Item2);
-
-                if (currentDifferenceFirstX == currentDifferenceSecondX && currentDifferenceSecondX == currentDifferenceThirdX && 
-                    currentDifferenceFirstY == currentDifferenceSecondY && currentDifferenceSecondY == currentDifferenceThirdY)
-                {
-                    // Add or subtract the distance to the 2026 coordinate
-                    int x = firstCoordinate.Item1 > number1Coordinates.Item1 ? coordinateSystem[2026].Item1 + currentDifferenceFirstX : coordinateSystem[2026].Item1 - currentDifferenceFirstX;
-                    int y = firstCoordinate.Item2 > number1Coordinates.Item2 ? coordinateSystem[2026].Item2 + currentDifferenceFirstY : coordinateSystem[2026].Item2 - currentDifferenceFirstY;
-                    System.Console.WriteLine($"{x},{y}");
-                    break;
-                }
-            }
-
+            return lightsWithCoordinates;
         }
 
         // Gets the lights and their coordinates using dictionary (key = light, value = coordinate (Tuple))
