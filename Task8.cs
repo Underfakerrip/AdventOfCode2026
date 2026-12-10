@@ -30,6 +30,7 @@ namespace Test
             string path = "";
             string lines = File.ReadAllLines(path);
             string seed = lines[0].Substring(6);
+            int seedLength = seed.Length;
             long passwordStart = Convert.ToInt64(lines[1].Substring(16));
             int passwordLength = Convert.ToInt32(lines[2].Substring(17));
            
