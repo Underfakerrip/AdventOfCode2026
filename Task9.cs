@@ -29,9 +29,16 @@ namespace Test
             return ((Coordinate)coord).X == X && ((Coordinate)coord).Y == Y;
         }
     }
-  
+
+    
+      
     internal class Day9
     {
+        // Second task follows the first one as the result of first is base for it.
+        // The idea is to store all possible symbols for each coordinate and whenever a neighbour changes, the possible symbols are reduced.
+        // For example: If the right neighbour is set to 'F' the elment cannot be an '-', 'F' or 'L' as this would conflict with the F.
+        // Whenever the remaining symbols for a coordinate contains only one element, the coordinate can be set.
+        // To identify all symbol, it is used that ther emust be only one cycle with all coordinates and therefore we identify paths and reduce their neighbour symbol possiblity by those symbol that would create a cycle.
         private static void SolveTask()
         {
             string path = "";
@@ -44,6 +51,9 @@ namespace Test
             mainboard[0][mainboard[0].Length-1] = '7';
             mainboard[mainboard.Length-1][0] = 'L';
             mainboard[mainboard.Length-1][mainboard[0].Length-1] = 'J';
+
+            // Foreach element: Determine the obvious symbols.
+            // If one element was set, do a whole new loop, as new coordinates could be determined  
             bool goOn = false;
             do
             {
@@ -66,6 +76,7 @@ namespace Test
             }
             while (goOn);
 
+            // Calculate the result
             long result = 0;
 
             Dictionary<char, int> printTimes = new Dictionary<char, int>()
@@ -94,6 +105,12 @@ namespace Test
             Console.WriteLine("Result task 1: " + result);
 
 
+            
+            /*********************************/
+            /******** Start of part 2 ********/
+            /*********************************/
+
+            // Determine all possible symbols for each coordinate depending on its neighbour symbols
             List<char>[][] positionPossibilities = mainboard
                 .Select(x => x
                     .Select(y => new List<char>())
