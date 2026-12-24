@@ -213,7 +213,8 @@ namespace Test
             while (true)
             {
                 // Check if there is an interval overlapping with another oor being neighbour
-                Interval firstInterval = allIntervals.FirstOrDefault(x => allIntervals.Any(y => x != y && ((x.Start - 1 <= y.End && x.Start - 1 >= y.Start) || (x.End + 1 >= y.Start && x.End + 1 <= y.End))));
+                Interval firstInterval = allIntervals
+                    .FirstOrDefault(x => allIntervals.Any(y => x != y && ((x.Start - 1 <= y.End && x.Start - 1 >= y.Start) || (x.End + 1 >= y.Start && x.End + 1 <= y.End))));
                 if (firstInterval == null)
                 {
                     break;
@@ -221,7 +222,8 @@ namespace Test
                 else
                 {
                     // Get the neighbour or overlapping interval
-                    Interval secondInterval = allIntervals.FirstOrDefault(x => x != firstInterval && ((firstInterval.Start - 1 <= x.End && firstInterval.Start - 1 >= x.Start) || (firstInterval.End + 1 >= x.Start && firstInterval.End + 1 <= x.End)))!;
+                    Interval secondInterval = allIntervals
+                        .FirstOrDefault(x => x != firstInterval && ((firstInterval.Start - 1 <= x.End && firstInterval.Start - 1 >= x.Start) || (firstInterval.End + 1 >= x.Start && firstInterval.End + 1 <= x.End)))!;
                     // Merge both into the first
                     firstInterval.Start = firstInterval.Start < secondInterval.Start ? firstInterval.Start : secondInterval.Start;
                     firstInterval.End = firstInterval.End > secondInterval.End ? firstInterval.End : secondInterval.End;
