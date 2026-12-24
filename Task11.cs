@@ -37,7 +37,7 @@ namespace Test
         public long ComparisonValue { get; set; }
     }
 
-    internal class Day10
+    internal class Day11
     {
         private static void SolveTask()
         {
